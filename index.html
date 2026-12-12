@@ -47,6 +47,8 @@ label.chk{display:flex;gap:6px;align-items:center;margin:6px 0}
 .mbtn{font:inherit;border:1px solid #c4c4c4;background:#fff;border-radius:2px;padding:3px 8px;cursor:pointer}
 .mbtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .order{margin:8px 0 2px;padding:6px 8px;background:#fff;border:1px solid #ddd;font-weight:700}
+.langsw{position:absolute;left:8px;top:3px;font:inherit;font-size:12px;font-weight:700;border:1px solid #b9b9b9;border-radius:3px;background:#fff;padding:1px 10px;cursor:pointer}
+.langsw:hover{background:#cfe3f7}
 .task{margin:6px 0 0;padding:6px 8px;background:#fff8e1;border:1px solid #f0d58a;font-size:12px}
 .bar{display:flex;gap:2px;margin:6px 0}
 .bar i{flex:1;height:8px;background:var(--wait);min-width:4px}
@@ -112,6 +114,37 @@ ol#steps{list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto
 </div>
 <script>
 "use strict";
+// ====== 言語の切り替え（日本語 / English） ======
+const LANG=(()=>{try{const q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="ja"){localStorage.setItem("uiLang",q);return q;}
+  const s=localStorage.getItem("uiLang");if(s==="en"||s==="ja")return s;}catch(e){}
+  return /^ja/i.test(navigator.language||"ja")?"ja":"en";})();
+const EN=LANG==="en";
+const J=(ja,en)=>EN?en:ja;
+function applyStaticLang(dict){
+  document.documentElement.lang=LANG;
+  if(!EN)return;
+  const tr=s=>{const k=s.trim();return k&&dict[k]!==undefined?s.replace(k,dict[k]):s;};
+  if(dict[document.title])document.title=dict[document.title];
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){if(n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))continue;n.nodeValue=tr(n.nodeValue);}
+  for(const e of document.querySelectorAll("[title],[placeholder],[aria-label],[data-lbl]"))
+    for(const a of["title","placeholder","aria-label","data-lbl"])if(e.hasAttribute(a))e.setAttribute(a,tr(e.getAttribute(a)));
+}
+function langButton(){const b=document.createElement("button");b.type="button";b.className="langsw";b.lang=EN?"ja":"en";
+  b.textContent=EN?"日本語":"English";b.title=EN?"日本語に切り替え":"Switch to English";
+  b.onclick=()=>{try{localStorage.setItem("uiLang",EN?"ja":"en");}catch(e){}const u=new URL(location.href);u.searchParams.set("lang",EN?"ja":"en");location.href=u.toString();};return b;}
+const STATIC_EN={"ロボットを動かそう！ミニシミュレータ2": "Let's Move a Robot! Mini Simulator 2", "ロボットを動かそう！ ミニシミュレータ2（むずかしい版）": "Let's Move a Robot! Mini Simulator 2 (advanced)", "全体を見る": "See the whole house", "全体": "Overview", "真上から": "From above", "真上": "Top", "ロボットを追いかける": "Follow the robot", "追従": "Follow", "ロボットのカメラ映像": "Robot camera view", "ロボット目線": "Robot view", "左ドラッグ: 回転　右ドラッグ / Shift+ドラッグ: 移動　ホイール: 拡大　ダブルクリック: そこを見る": "Left-drag: rotate   Right-drag / Shift+drag: pan   Wheel: zoom   Double-click: look there", "（ロボット目線ではドラッグで首を振る）": "(In robot view, drag to turn the head)", "ミッション": "Mission", "プロンプトは自分で考えよう。3Dの家をよく見て、部屋・家具・物の場所・ロボットの制約など、ChatGPTに何を伝えればうまくいくか工夫してみよう。": "Write the prompt yourself. Look closely at the 3D house and work out what ChatGPT needs to know to succeed: the rooms, the furniture, where things are, what the robot can and can't do.", "行動コマンド": "Robot commands", "ChatGPTの答えを貼り付け\nmove(茶の間)\nfind(みかん)\n...": "Paste ChatGPT's answer\nmove(living room)\nfind(orange)\n...", "実行": "Run", "開始": "Start", "最初に戻す": "Back to the start", "巻き戻し": "Reset", "1行に1命令。説明文は無視されます。": "One command per line. Explanations are ignored.", "move(場所)　find(物)　grasp(物)": "move(place)  find(object)  grasp(object)", "put(家具)　pass(人)　say(言葉)": "put(furniture)  pass(person)  say(words)", "open(家具)　close(家具)　wipe(家具)": "open(furniture)  close(furniture)  wipe(furniture)", "腕は1本、いちどに1つだけ。find してから grasp。物を持ったまま扉は開け閉めできない。閉まっている家具の中は見えない。": "One arm, one object at a time. find before grasp. Can't open or close doors while holding something. Can't see inside closed furniture.", "実行ログ": "Run log", "ミッションの進み具合": "Mission progress", "シミュレーション設定": "Simulation settings", "速さ": "Speed", "ゆっくり": "Slow", "ふつう": "Normal", "はやい": "Fast", "とてもはやい": "Very fast", "物の名前を表示する": "Show object names"};
+applyStaticLang(STATIC_EN);
+document.querySelector(".titlebar").prepend(langButton());
+const NAME_EN={"玄関": "entrance", "廊下": "hallway", "茶の間": "living room", "台所": "kitchen", "子ども部屋": "kids room", "客間": "guest room", "和室": "tatami room", "奥の和室": "back tatami room", "縁側": "veranda", "冷蔵庫": "fridge", "流し台": "sink", "食器棚": "cupboard", "ちゃぶ台": "round table", "子ども机": "desk", "本棚": "bookshelf", "おもちゃ箱": "toy box", "座卓": "low table", "タンス": "dresser", "テレビ台": "TV stand", "押入れ": "closet", "布団": "futon", "靴箱": "shoe cabinet", "傘立て": "umbrella stand", "主人": "Dad", "おばあちゃん": "Grandma", "子ども": "child", "みかん": "orange", "湯のみ": "teacup", "皿": "plate", "牛乳": "milk", "ジュース": "juice", "布巾": "cloth", "リンゴ": "apple", "新聞": "newspaper", "リモコン": "remote", "鍵": "key", "傘": "umbrella", "上着": "jacket", "メガネ": "glasses", "枕": "pillow", "絵本": "picture book", "ぬいぐるみ": "teddy bear"};
+const N=x=>EN?(NAME_EN[x]||x):x;
+const normName=x=>String(x).toLowerCase().replace(/^(the|a|an|my)\s+/,"").replace(/[\s_\-'’]/g,"");
+const ALIAS={};for(const k in NAME_EN){ALIAS[normName(NAME_EN[k])]=k;ALIAS[normName(k)]=k;}
+for(const [k,v] of Object.entries({"refrigerator": "冷蔵庫", "kitchen sink": "流し台", "cabinet": "食器棚", "dish cabinet": "食器棚", "chabudai": "ちゃぶ台", "tea table": "ちゃぶ台", "kids desk": "子ども机", "child's desk": "子ども机", "children's desk": "子ども机", "toybox": "おもちゃ箱", "chest of drawers": "タンス", "wardrobe": "タンス", "tv cabinet": "テレビ台", "tv table": "テレビ台", "oshiire": "押入れ", "futon closet": "押入れ", "shoe rack": "靴箱", "shoe box": "靴箱", "genkan": "玄関", "entryway": "玄関", "front door": "玄関", "hall": "廊下", "corridor": "廊下", "chanoma": "茶の間", "tea room": "茶の間", "kid's room": "子ども部屋", "kids' room": "子ども部屋", "children's room": "子ども部屋", "child's room": "子ども部屋", "bedroom": "子ども部屋", "japanese room": "和室", "washitsu": "和室", "back room": "奥の和室", "engawa": "縁側", "porch": "縁側", "father": "主人", "dad": "主人", "owner": "主人", "master": "主人", "grandmother": "おばあちゃん", "granny": "おばあちゃん", "grandma": "おばあちゃん", "kid": "子ども", "the child": "子ども", "mandarin": "みかん", "tangerine": "みかん", "cup": "湯のみ", "tea cup": "湯のみ", "dish": "皿", "juice box": "ジュース", "dishcloth": "布巾", "rag": "布巾", "towel": "布巾", "remote control": "リモコン", "tv remote": "リモコン", "keys": "鍵", "house key": "鍵", "coat": "上着", "eyeglasses": "メガネ", "spectacles": "メガネ", "book": "絵本", "stuffed animal": "ぬいぐるみ", "teddy": "ぬいぐるみ", "plush toy": "ぬいぐるみ", "paper": "新聞"}))ALIAS[normName(k)]=v;
+const canon=x=>ALIAS[normName(x)]||x;
+const LIST=a=>EN?a.map(N).join(", "):a.join("・");
+const THE=x=>EN?(/^[A-Z]/.test(N(x))?N(x):"the "+N(x)):x;
+const CAP=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // ====== 世界の定義（貼り付けた文章は「データ」として読むだけで、実行コードとしては扱いません） ======
 // 昭和の日本家屋風の間取り（見取り図の座標：50px = 1m）
 const ROOM_RECT={
@@ -159,8 +192,8 @@ const MISSIONS=[
   goal:s=>s.obj["湯のみ"]==="ちゃぶ台"&&!s.open["食器棚"]&&s.said.some(x=>x.loc==="茶の間"),
   ms:[["湯のみを取り出す",s=>s.obj["湯のみ"]!=="食器棚"],["ちゃぶ台に置く",s=>s.obj["湯のみ"]==="ちゃぶ台"],["食器棚を閉める",s=>s.everOpen["食器棚"]&&!s.open["食器棚"]],["茶の間で声をかける",s=>s.said.some(x=>x.loc==="茶の間")]]},
  {label:"🧸 おやすみ",order:"子どもが寝る時間です。おもちゃ箱のぬいぐるみと机の絵本を子どもに渡して、「おやすみ」と言って。おもちゃ箱も閉めてね",start:"台所",
-  goal:s=>s.obj["ぬいぐるみ"]==="@子ども"&&s.obj["絵本"]==="@子ども"&&!s.open["おもちゃ箱"]&&s.said.some(x=>x.loc==="子ども部屋"&&x.t.includes("おやすみ")),
-  ms:[["ぬいぐるみを渡す",s=>s.obj["ぬいぐるみ"]==="@子ども"],["絵本を渡す",s=>s.obj["絵本"]==="@子ども"],["おもちゃ箱を閉める",s=>s.everOpen["おもちゃ箱"]&&!s.open["おもちゃ箱"]],["子ども部屋で「おやすみ」",s=>s.said.some(x=>x.loc==="子ども部屋"&&x.t.includes("おやすみ"))]]},
+  goal:s=>s.obj["ぬいぐるみ"]==="@子ども"&&s.obj["絵本"]==="@子ども"&&!s.open["おもちゃ箱"]&&s.said.some(x=>x.loc==="子ども部屋"&&/おやすみ|good ?night/i.test(x.t)),
+  ms:[["ぬいぐるみを渡す",s=>s.obj["ぬいぐるみ"]==="@子ども"],["絵本を渡す",s=>s.obj["絵本"]==="@子ども"],["おもちゃ箱を閉める",s=>s.everOpen["おもちゃ箱"]&&!s.open["おもちゃ箱"]],["子ども部屋で「おやすみ」",s=>s.said.some(x=>x.loc==="子ども部屋"&&/おやすみ|good ?night/i.test(x.t))]]},
  {label:"🧹 大そうじ",order:"ちゃぶ台と座卓が汚れています。両方を布巾で拭いて、布巾は流し台に戻しておいて",start:"玄関",
   goal:s=>s.clean["ちゃぶ台"]&&s.clean["座卓"]&&s.obj["布巾"]==="流し台",
   ms:[["布巾を手に取る",s=>s.obj["布巾"]!=="流し台"||s.clean["ちゃぶ台"]||s.clean["座卓"]],["ちゃぶ台を拭く",s=>!!s.clean["ちゃぶ台"]],["座卓を拭く",s=>!!s.clean["座卓"]],["布巾を戻す",s=>s.clean["ちゃぶ台"]&&s.clean["座卓"]&&s.obj["布巾"]==="流し台"]]},
@@ -175,6 +208,8 @@ const MISSIONS=[
   ms:[["新聞を片付ける",s=>s.obj["新聞"]==="テレビ台"],["リモコンを片付ける",s=>s.obj["リモコン"]==="テレビ台"],["座卓を拭く",s=>!!s.clean["座卓"]],["布巾を戻す",s=>s.clean["座卓"]&&s.obj["布巾"]==="流し台"],["主人に報告する",s=>s.said.some(x=>x.loc==="茶の間")]]}
 ];
 
+const MISSIONS_EN=[["🌂 Going out", "Dad is going out. Take the key out of the shoe cabinet at the entrance and give it to Dad, and give him the umbrella too. Close the shoe cabinet afterwards", ["Open the shoe cabinet", "Give the key to Dad", "Give the umbrella to Dad", "Close the shoe cabinet"]], ["🍵 Tea", "Put the teacup from the cupboard on the round table in the living room, and tell Dad “Here's your tea.” Close the cupboard afterwards", ["Take out the teacup", "Put it on the round table", "Close the cupboard", "Speak in the living room"]], ["🧸 Bedtime", "It's the child's bedtime. Give the child the teddy bear from the toy box and the picture book from the desk, then say “Good night.” Close the toy box too", ["Give the teddy bear", "Give the picture book", "Close the toy box", "Say “Good night” in the kids room"]], ["🧹 Big cleanup", "The round table and the low table are dirty. Wipe both with the cloth, then put the cloth back on the sink", ["Pick up the cloth", "Wipe the round table", "Wipe the low table", "Put the cloth back"]], ["👓 Lost item", "Grandma is looking for her glasses. Find where they are and give them to her", ["Pick up the glasses", "Give them to Grandma"]], ["🛏 Getting ready for bed", "Give the pillow from the closet to Grandma and the juice from the fridge to the child. Close every door you open", ["Give the pillow to Grandma", "Give the juice to the child", "Close the closet", "Close the fridge"]], ["💀 Guests", "Guests are coming! Move the newspaper and the remote from the low table in the guest room to the TV stand in the tatami room, wipe the low table with the cloth, and put the cloth back on the sink. Finally, tell Dad “Everything is ready.”", ["Put away the newspaper", "Put away the remote", "Wipe the low table", "Put the cloth back", "Report to Dad"]]];
+MISSIONS.forEach((m,i)=>{const e=MISSIONS_EN[i];m.labelEn=e[0];m.orderEn=e[1];m.ms.forEach((x,j)=>x[2]=e[2][j]);});
 let mission=MISSIONS[0], state, pos, heading=0, trail=[], reached=[], steps=[], running=false, runToken=0;
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){const e=document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=text; return e;}
@@ -303,7 +338,7 @@ function buildPerson(name){
   if(name==="おばあちゃん")sph(0.05,HAIR,-0.1,1.7,0,p);
   for(const s of[-1,1])sph(0.012,0x111111,0.105,1.65,s*0.04,p);
   p.scale.setScalar(P.sc);p.position.set(px,0,pz);p.rotation.y=personYaw(P);scene.add(p);
-  const l=textSprite(name,0.26,"#fff","rgba(154,95,14,0.85)");l.position.set(px,1.85*P.sc+0.25,pz);scene.add(l);labels.push(l);
+  const l=textSprite(N(name),0.26,"#fff","rgba(154,95,14,0.85)");l.position.set(px,1.85*P.sc+0.25,pz);scene.add(l);labels.push(l);
 }
 // ---- 家具 ----
 function furnFrame(f){const D=FURN_DEF[f];const [x,y,w,h]=D.r;const [cx,cz]=W(x+w/2,y+h/2);
@@ -348,7 +383,7 @@ function buildFurniture(){
       else if(f==="傘立て"){mesh(new THREE.CylinderGeometry(0.13,0.12,H,24,1,true),mat(0x6d7b85,{side:THREE.DoubleSide,metalness:0.5,roughness:0.4}),0,H/2,0,g);cyl(0.12,0.12,0.02,0x555555,0,0.01,0,g);}
     }
     const [x,y,w,h]=D.r;const [cx,cz]=W(x+w/2,y+h/2);
-    const lab=textSprite(f,0.2,"#222","rgba(255,255,255,0.8)");lab.position.set(cx,Math.max(D.h,0.6)+0.4,cz);scene.add(lab);labels.push(lab);
+    const lab=textSprite(N(f),0.2,"#222","rgba(255,255,255,0.8)");lab.position.set(cx,Math.max(D.h,0.6)+0.4,cz);scene.add(lab);labels.push(lab);
     if(DIRTY.includes(f)){const top=SURF[f]-0.023+0.024;const st=new THREE.Group();scene.add(st);stains[f]=st;
       for(const [ox,oz,r] of[[0.12,0.08,0.1],[-0.1,-0.05,0.06],[0.02,-0.12,0.05]]){const d=mesh(new THREE.CircleGeometry(r,24),new THREE.MeshStandardMaterial({color:0x4a2c12,transparent:true,opacity:0.75,roughness:1}),cx+ox,top,cz+oz,st);d.rotation.x=-Math.PI/2;}}
   }
@@ -374,12 +409,12 @@ function buildObjects(){
     else if(k==="リンゴ"){m=sph(0.055,0xc8161d,0,0,0,null,{roughness:0.35});m.scale.y=0.9;cyl(0.004,0.004,0.03,0x4a3018,0,0.055,0,m);}
     else {m=sph(0.05,0xff8a00,0,0,0,null,{roughness:0.8});m.scale.y=0.85;sph(0.01,0x3a7a2a,0,0.045,0,m);}
     objMesh[k]=m;
-    const l=textSprite(k,0.12,"#fff","rgba(30,90,170,0.85)");l.visible=false;scene.add(l);objLabel[k]=l;}
+    const l=textSprite(N(k),0.12,"#fff","rgba(30,90,170,0.85)");l.visible=false;scene.add(l);objLabel[k]=l;}
 }
 function buildScene(){
   const host=$("view");
-  if(typeof THREE==="undefined"){host.textContent="3D表示を読み込めませんでした（ネットワーク制限の可能性）。命令の実行と進み具合の表示は使えます。";host.style.cssText+="display:flex;align-items:center;justify-content:center;padding:16px;color:#333";return;}
-  try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){host.textContent="この端末では3D表示が使えません。命令の実行と進み具合の表示は使えます。";return;}
+  if(typeof THREE==="undefined"){host.textContent=J("3D表示を読み込めませんでした（ネットワーク制限の可能性）。命令の実行と進み具合の表示は使えます。","The 3D view could not load (the network may be restricted). Running commands and the progress display still work.");host.style.cssText+="display:flex;align-items:center;justify-content:center;padding:16px;color:#333";return;}
+  try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){host.textContent=J("この端末では3D表示が使えません。命令の実行と進み具合の表示は使えます。","3D view is not available on this device. Running commands and the progress display still work.");return;}
   has3d=true;
   R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   R.outputEncoding=THREE.sRGBEncoding;host.appendChild(R.domElement);
@@ -401,13 +436,13 @@ function buildScene(){
     else if(r==="玄関"){t=tileTex("#9a9a94","#7a7a74");t.repeat.set(w/20,h/20);}
     else {t=woodTex("#b8946a");t.repeat.set(Math.max(1,w/100),Math.max(1,h/100));}
     const f=mesh(new THREE.PlaneGeometry(w/50,h/50),new THREE.MeshStandardMaterial({map:t,roughness:0.75}),cx,0.008,cz);f.rotation.x=-Math.PI/2;
-    const lab=textSprite(r,0.32,"#fff","rgba(70,70,70,0.7)");lab.position.set(cx,1.45,cz);scene.add(lab);labels.push(lab);}
+    const lab=textSprite(N(r),0.32,"#fff","rgba(70,70,70,0.7)");lab.position.set(cx,1.45,cz);scene.add(lab);labels.push(lab);}
   buildWalls();buildFurniture();
   for(const n in PERSONS)buildPerson(n);
   buildRobot();buildObjects();
   scene.traverse(o=>{if(o.isMesh&&o!==gnd){o.castShadow=true;o.receiveShadow=true;}});gnd.receiveShadow=true;
   trailGeo=new THREE.BufferGeometry();trailLine3=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0x1f5fe0}));scene.add(trailLine3);
-  failMark=textSprite("✗ ここで失敗",0.36,"#fff","rgba(200,55,45,0.92)");failMark.visible=false;scene.add(failMark);
+  failMark=textSprite(J("✗ ここで失敗","✗ Failed here"),0.36,"#fff","rgba(200,55,45,0.92)");failMark.visible=false;scene.add(failMark);
   setupControls(host);
   function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";cam.aspect=w/h;cam.updateProjectionMatrix();}
   window.addEventListener("resize",resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(host);resize();
@@ -528,7 +563,7 @@ function updateHeld(){
   for(const k in state.obj)if(state.obj[k]==="@hand"){const m=objMesh[k];const v=arm.userData.tip.clone();arm.localToWorld(v);m.position.copy(v);}
 }
 function updateRobot(){
-  $("status").textContent="場所: "+state.loc+"　把持: "+(state.held||"なし");
+  $("status").textContent=J("場所: "+state.loc+"　把持: "+(state.held||"なし"),"Location: "+N(state.loc)+"   Holding: "+(state.held?N(state.held):"nothing"));
   if(!has3d)return;
   const [x,z]=W(pos[0],pos[1]);robot.position.set(x,0,z);robot.rotation.y=-heading;
   robot.updateMatrixWorld(true);updateHeld();
@@ -599,8 +634,8 @@ function parse(text){
     const m=line.match(/^([A-Za-z_]+)\s*[(（]\s*([^()（）]*?)\s*[)）]$/);
     if(!m){out.push({kind:"skip",raw:raw.trim()});continue;}
     const name=m[1].toLowerCase(), arg=m[2].trim();
-    if(!FUNCS.includes(name)){out.push({kind:"bad",raw:line,msg:"「"+m[1]+"」という命令はロボットにありません（使えるのは "+FUNCS.join(" / ")+"）"});continue;}
-    out.push({kind:"cmd",name,arg,raw:name+"("+arg+")"});
+    if(!FUNCS.includes(name)){out.push({kind:"bad",raw:line,msg:J("「"+m[1]+"」という命令はロボットにありません（使えるのは "+FUNCS.join(" / ")+"）","The robot has no command “"+m[1]+"” (available: "+FUNCS.join(" / ")+")")});continue;}
+    out.push({kind:"cmd",name,arg:name==="say"?arg:canon(arg),raw:name+"("+arg+")"});
   }
   return out;
 }
@@ -610,50 +645,50 @@ function exec(c,s){
   const known=o=>o in INIT_OBJ;
   switch(c.name){
     case "move":
-      if(!ROOMS.includes(a))return "「"+a+"」という場所は知りません（"+ROOMS.join("・")+"）";
+      if(!ROOMS.includes(a))return J("「"+a+"」という場所は知りません（"+ROOMS.join("・")+"）","I don’t know a place called “"+a+"” ("+LIST(ROOMS)+")");
       s.loc=a;s.found=null;return null;
     case "find":{
-      if(!known(a))return "「"+a+"」という物は知りません";
+      if(!known(a))return J("「"+a+"」という物は知りません","I don’t know an object called “"+a+"”");
       const at=s.obj[a];
-      if(at==="@hand")return a+"はもう手に持っています";
-      if(at[0]==="@")return a+"は"+at.slice(1)+"が持っています";
-      if(FURN_ROOM[at]!==s.loc)return s.loc+"を探したけど、"+a+"は見つかりませんでした";
-      if(CONT[at]&&!s.open[at])return at+"が閉まっていて、中が見えません";
+      if(at==="@hand")return J(a+"はもう手に持っています","I’m already holding "+THE(a));
+      if(at[0]==="@")return J(a+"は"+at.slice(1)+"が持っています",CAP(THE(at.slice(1)))+" has "+THE(a));
+      if(FURN_ROOM[at]!==s.loc)return J(s.loc+"を探したけど、"+a+"は見つかりませんでした","I searched "+THE(s.loc)+" but couldn’t find "+THE(a));
+      if(CONT[at]&&!s.open[at])return J(at+"が閉まっていて、中が見えません",CAP(THE(at))+" is closed, so I can’t see inside");
       s.found=a;return null;}
     case "grasp":
-      if(!known(a)){if(a in FURN_ROOM)return a+"は家具なので持てません";if(PERSONS[a])return "人は持ち上げられません";return "「"+a+"」という物は知りません";}
-      if(s.held)return "手がふさがっています（"+s.held+"を持っている。腕は1本だけ）";
-      if(s.found!==a)return "先に find("+a+") で見つけてください";
+      if(!known(a)){if(a in FURN_ROOM)return J(a+"は家具なので持てません",CAP(THE(a))+" is furniture, so I can’t pick it up");if(PERSONS[a])return J("人は持ち上げられません","I can’t pick up people");return J("「"+a+"」という物は知りません","I don’t know an object called “"+a+"”");}
+      if(s.held)return J("手がふさがっています（"+s.held+"を持っている。腕は1本だけ）","My hand is full (holding "+THE(s.held)+". I have only one arm)");
+      if(s.found!==a)return J("先に find("+a+") で見つけてください","Find it first with find("+N(a)+")");
       s.held=a;s.obj[a]="@hand";s.found=null;return null;
     case "put":
-      if(!(a in FURN_ROOM))return "「"+a+"」という家具は知りません";
-      if(FURN_ROOM[a]!==s.loc)return a+"は"+s.loc+"にはありません";
-      if(!s.held)return "何も持っていないので置けません";
-      if(CONT[a]&&!s.open[a])return a+"が閉まっているので入れられません";
+      if(!(a in FURN_ROOM))return J("「"+a+"」という家具は知りません","I don’t know a piece of furniture called “"+a+"”");
+      if(FURN_ROOM[a]!==s.loc)return J(a+"は"+s.loc+"にはありません","There is no "+N(a)+" in "+THE(s.loc));
+      if(!s.held)return J("何も持っていないので置けません","I’m not holding anything, so I can’t put anything down");
+      if(CONT[a]&&!s.open[a])return J(a+"が閉まっているので入れられません",CAP(THE(a))+" is closed, so I can’t put it in");
       s.obj[s.held]=a;s.held=null;return null;
     case "pass":
-      if(!PERSONS[a])return "「"+a+"」という人はいません（いるのは"+PNAMES.join("・")+"）";
-      if(s.loc!==PERSONS[a].room)return a+"はこの部屋にいません（今いるのは"+s.loc+"）";
-      if(!s.held)return "何も持っていないので渡せません";
+      if(!PERSONS[a])return J("「"+a+"」という人はいません（いるのは"+PNAMES.join("・")+"）","There is no one called “"+a+"” (people here: "+LIST(PNAMES)+")");
+      if(s.loc!==PERSONS[a].room)return J(a+"はこの部屋にいません（今いるのは"+s.loc+"）",CAP(THE(a))+" is not in this room (I’m in "+THE(s.loc)+")");
+      if(!s.held)return J("何も持っていないので渡せません","I’m not holding anything to give");
       s.obj[s.held]="@"+a;s.held=null;return null;
     case "open": case "close":{
-      if(!(a in FURN_ROOM))return "「"+a+"」という家具は知りません";
-      if(!CONT[a])return a+"は開け閉めできません";
-      if(FURN_ROOM[a]!==s.loc)return a+"は"+s.loc+"にはありません";
-      if(s.held)return "手がふさがっていて"+(c.name==="open"?"開け":"閉め")+"られません（"+s.held+"を持っている）";
-      if(c.name==="open"){if(s.open[a])return a+"はもう開いています";s.open[a]=true;s.everOpen[a]=true;}
-      else{if(!s.open[a])return a+"はもう閉まっています";s.open[a]=false;if(s.found&&s.obj[s.found]===a)s.found=null;}
+      if(!(a in FURN_ROOM))return J("「"+a+"」という家具は知りません","I don’t know a piece of furniture called “"+a+"”");
+      if(!CONT[a])return J(a+"は開け閉めできません",CAP(THE(a))+" can’t be opened or closed");
+      if(FURN_ROOM[a]!==s.loc)return J(a+"は"+s.loc+"にはありません","There is no "+N(a)+" in "+THE(s.loc));
+      if(s.held)return J("手がふさがっていて"+(c.name==="open"?"開け":"閉め")+"られません（"+s.held+"を持っている）","My hand is full, so I can’t "+c.name+" it (holding "+THE(s.held)+")");
+      if(c.name==="open"){if(s.open[a])return J(a+"はもう開いています",CAP(THE(a))+" is already open");s.open[a]=true;s.everOpen[a]=true;}
+      else{if(!s.open[a])return J(a+"はもう閉まっています",CAP(THE(a))+" is already closed");s.open[a]=false;if(s.found&&s.obj[s.found]===a)s.found=null;}
       return null;}
     case "wipe":
-      if(!(a in FURN_ROOM))return "「"+a+"」という家具は知りません";
-      if(FURN_ROOM[a]!==s.loc)return a+"は"+s.loc+"にはありません";
-      if(s.held!=="布巾")return "拭くには布巾を持っている必要があります";
+      if(!(a in FURN_ROOM))return J("「"+a+"」という家具は知りません","I don’t know a piece of furniture called “"+a+"”");
+      if(FURN_ROOM[a]!==s.loc)return J(a+"は"+s.loc+"にはありません","There is no "+N(a)+" in "+THE(s.loc));
+      if(s.held!=="布巾")return J("拭くには布巾を持っている必要があります","I need to be holding the cloth to wipe");
       s.clean[a]=true;return null;
     case "say":
-      if(!a)return "何を言うか書いてください　例：say(どうぞ)";
+      if(!a)return J("何を言うか書いてください　例：say(どうぞ)","Write what to say, e.g. say(Here you go)");
       s.said.push({t:a,loc:s.loc});return null;
   }
-  return "不明な命令";
+  return J("不明な命令","Unknown command");
 }
 
 // ====== 進み具合の表示 ======
@@ -666,11 +701,11 @@ function renderSteps(){
     const li=el("li",s.status);
     li.appendChild(el("span","ic",ST_ICON[s.status]||"○"));
     const body=el("span");
-    if(s.kind==="skip"){body.textContent="（命令ではないので無視）"+s.raw;}
+    if(s.kind==="skip"){body.textContent=J("（命令ではないので無視）","(not a command, ignored) ")+s.raw;}
     else{
       n++; body.appendChild(el("span","code",n+". "+s.raw));
       if(s.status==="ng"||s.status==="bad"){body.appendChild(el("div","",s.msg));}
-      if(s.status==="notrun"){body.appendChild(document.createTextNode("　（ここまで来られませんでした）"));}
+      if(s.status==="notrun"){body.appendChild(document.createTextNode(J("　（ここまで来られませんでした）","  (not reached)")));}
       const seg=el("i",s.status==="bad"?"ng":(s.status==="notrun"?"":s.status)); seg.title=n+". "+s.raw; bar.appendChild(seg);
     }
     li.appendChild(body);
@@ -681,15 +716,15 @@ function renderSteps(){
   const done=cmds.filter(s=>s.status==="ok").length;
   const ngIdx=cmds.findIndex(s=>s.status==="ng"||s.status==="bad");
   const sum=$("sum");
-  if(!cmds.length)sum.textContent="貼り付けると、ここに命令が並びます";
-  else if(ngIdx>=0)sum.textContent="✗ "+(ngIdx+1)+"番目の命令で失敗　（"+done+" / "+cmds.length+" 完了）";
-  else if(running)sum.textContent="実行中… "+done+" / "+cmds.length+" 完了";
-  else if(done===cmds.length)sum.textContent="✓ "+done+" / "+cmds.length+" 完了（最後まで実行できました）";
-  else sum.textContent=cmds.length+"個の命令を読み取りました（まだ実行していません）";
+  if(!cmds.length)sum.textContent=J("貼り付けると、ここに命令が並びます","Paste commands and they will be listed here");
+  else if(ngIdx>=0)sum.textContent=J("✗ "+(ngIdx+1)+"番目の命令で失敗　（"+done+" / "+cmds.length+" 完了）","✗ Failed at command "+(ngIdx+1)+"  ("+done+" / "+cmds.length+" done)");
+  else if(running)sum.textContent=J("実行中… "+done+" / "+cmds.length+" 完了","Running… "+done+" / "+cmds.length+" done");
+  else if(done===cmds.length)sum.textContent=J("✓ "+done+" / "+cmds.length+" 完了（最後まで実行できました）","✓ "+done+" / "+cmds.length+" done (ran to the end)");
+  else sum.textContent=J(cmds.length+"個の命令を読み取りました（まだ実行していません）","Read "+cmds.length+" command"+(cmds.length===1?"":"s")+" (not run yet)");
 }
 function renderMilestones(){
   const box=$("ms"); box.textContent="";
-  mission.ms.forEach((m,i)=>{box.appendChild(el("span",reached[i]?"on":"",(reached[i]?"✓ ":"○ ")+m[0]));});
+  mission.ms.forEach((m,i)=>{box.appendChild(el("span",reached[i]?"on":"",(reached[i]?"✓ ":"○ ")+J(m[0],m[2])));});
 }
 function checkMilestones(){mission.ms.forEach((m,i)=>{if(!reached[i]&&m[1](state))reached[i]=true;}); renderMilestones();}
 function setBanner(kind,text){const b=$("toast");b.className="toast"+(kind?" "+kind:"");b.textContent=text||"";}
@@ -705,7 +740,7 @@ async function run(){
   resetWorld(true);
   const token=++runToken; running=true; $("run").disabled=true;
   steps=parse($("code").value).map(c=>Object.assign({},c,{status:c.kind==="skip"?"skip":"pending"}));
-  if(!steps.some(s=>s.kind!=="skip")){setBanner("lose","実行できる命令が見つかりません。ChatGPTの答えを貼り付けてください。");running=false;$("run").disabled=false;renderSteps();return;}
+  if(!steps.some(s=>s.kind!=="skip")){setBanner("lose",J("実行できる命令が見つかりません。ChatGPTの答えを貼り付けてください。","No commands to run. Paste ChatGPT’s answer."));running=false;$("run").disabled=false;renderSteps();return;}
   renderSteps();
   let failedAt=-1;
   for(let i=0;i<steps.length;i++){
@@ -746,9 +781,9 @@ async function run(){
   if(failedAt>=0){
     for(let j=failedAt+1;j<steps.length;j++) if(steps[j].kind!=="skip")steps[j].status="notrun";
     mark(); renderSteps();
-    setBanner("lose","❌ ここで止まりました。ChatGPTに「このエラーが出た」と伝えて、直してもらおう！");
-  }else if(mission.goal(state)) setBanner("win","🎉 ミッション成功！ロボットが命令どおりに動きました。");
-  else setBanner("lose","最後まで動いたけど、ミッションは達成できていません。命令の内容をもう一度確認しよう。");
+    setBanner("lose",J("❌ ここで止まりました。ChatGPTに「このエラーが出た」と伝えて、直してもらおう！","❌ The robot stopped here. Tell ChatGPT about this error and ask it to fix the plan!"));
+  }else if(mission.goal(state)) setBanner("win",J("🎉 ミッション成功！ロボットが命令どおりに動きました。","🎉 Mission complete! The robot followed the commands."));
+  else setBanner("lose",J("最後まで動いたけど、ミッションは達成できていません。命令の内容をもう一度確認しよう。","The robot ran to the end, but the mission isn’t done. Check the commands again."));
   running=false; $("run").disabled=false; renderSteps();
 }
 function resetWorld(keepSteps){
@@ -757,11 +792,11 @@ function resetWorld(keepSteps){
   clearFx(); drawTrail(); renderObjects(); updateRobot(); renderMilestones(); setBanner(null,"");
   if(!keepSteps)previewSteps();
 }
-function resetAll(){runToken++;running=false;$("run").disabled=false;resetWorld(false);$("order").textContent="命令：「"+mission.order+"」";}
+function resetAll(){runToken++;running=false;$("run").disabled=false;resetWorld(false);$("order").textContent=J("命令：「"+mission.order+"」","Order: “"+mission.orderEn+"”");}
 function renderMissions(){
   const box=$("missions");box.textContent="";
   for(const m of MISSIONS){
-    const b=el("button","mbtn",m.label);b.setAttribute("aria-pressed",String(m===mission));
+    const b=el("button","mbtn",J(m.label,m.labelEn));b.setAttribute("aria-pressed",String(m===mission));
     b.onclick=()=>{mission=m;resetAll();renderMissions();};
     box.appendChild(b);
   }
